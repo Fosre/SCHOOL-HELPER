@@ -1,0 +1,6 @@
+{
+  "appId": "com.schoolhelper.app",
+  "appName": "SCHOOL HELPER",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
