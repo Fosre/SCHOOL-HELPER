@@ -11,29 +11,58 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Unpack uploaded project ZIP
+        run: |
+          ARCHIVE="$(find . -maxdepth 2 -type f -iname '*.zip' -print -quit)"
+          if [ -z "$ARCHIVE" ]; then
+            echo "Project ZIP not found. Upload the SCHOOL_HELPER_GitHub ZIP to the repository root."
+            exit 1
+          fi
+          mkdir -p /tmp/school-helper-source
+          unzip -q "$ARCHIVE" -d /tmp/school-helper-source
+          PROJECT_ROOT="$(find /tmp/school-helper-source -name package.json -print -quit | xargs dirname)"
+          if [ -z "$PROJECT_ROOT" ] || [ ! -f "$PROJECT_ROOT/capacitor.config.json" ] || [ ! -d "$PROJECT_ROOT/www" ]; then
+            echo "ZIP must contain package.json, capacitor.config.json and www/."
+            exit 1
+          fi
+          cp -a "$PROJECT_ROOT"/. .
+
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
       - name: Install dependencies
         run: npm install
+
       - name: Create Android project
         run: npx cap add android
+
       - name: Sync web app
         run: npx cap sync android
+
       - name: Copy launcher icons
         run: |
           if [ -d resources/android ]; then
             cp -R resources/android/. android/app/src/main/res/
           fi
+
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: SCHOOL-HELPER-debug-apk
+          name: SCHOOL-HELPER-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
